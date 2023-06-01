@@ -1,0 +1,484 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>configurator: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/noodnik2/configurator/editor.go (82.4%)</option>
+				
+				<option value="file1">github.com/noodnik2/configurator/getter.go (89.7%)</option>
+				
+				<option value="file2">github.com/noodnik2/configurator/loader.go (83.3%)</option>
+				
+				<option value="file3">github.com/noodnik2/configurator/saver.go (80.6%)</option>
+				
+				<option value="file4">github.com/noodnik2/configurator/setter.go (86.7%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package configurator
+
+import (
+        "fmt"
+        "log"
+        "reflect"
+        "strings"
+
+        "github.com/manifoldco/promptui"
+)
+
+// EditConfig invokes a user dialog to present and optionally
+// change the current values in the 'config' structure
+func EditConfig[T any](config *T) error <span class="cov0" title="0">{
+        return editConfig(config, &amp;promptUiSeamNoop{}, 100)
+}</span>
+
+// editConfig provides a testable version of EditConfig
+func editConfig[T any](config *T, seam promptUiSeam, maxTimes int) error <span class="cov8" title="1">{
+
+        loopCounter := 0
+        for </span><span class="cov8" title="1">{
+                cfgTagItems, getterErr := GetConfigEnvItems(*config)
+                if getterErr != nil </span><span class="cov0" title="0">{
+                        return getterErr
+                }</span>
+
+                <span class="cov8" title="1">var promptErr error
+                for _, cti := range cfgTagItems </span><span class="cov8" title="1">{
+                        var result string
+                        if cti.Kind == reflect.Bool </span><span class="cov8" title="1">{
+                                prompt := promptui.Select{
+                                        Label:     cti.Name,
+                                        Items:     []string{"False", "True"},
+                                        CursorPos: map[bool]int{false: 0, true: 1}[cti.Val == true],
+                                }
+                                _, result, promptErr = seam.getSelector(&amp;prompt).Run()
+                        }</span> else<span class="cov8" title="1"> {
+                                prompt := promptui.Prompt{
+                                        Label:     cti.Name,
+                                        Default:   fmt.Sprintf("%v", cti.Val),
+                                        AllowEdit: true,
+                                }
+                                if cti.Secret != "" </span><span class="cov8" title="1">{
+                                        prompt.HideEntered = true
+                                        prompt.AllowEdit = false
+                                        if cti.Secret == "mask" </span><span class="cov8" title="1">{
+                                                prompt.Mask = '*'
+                                        }</span>
+                                }
+                                <span class="cov8" title="1">result, promptErr = seam.getPrompter(&amp;prompt).Run()</span>
+                        }
+                        <span class="cov8" title="1">if promptErr != nil </span><span class="cov0" title="0">{
+                                return promptErr
+                        }</span>
+
+                        <span class="cov8" title="1">if setErr := SetConfigEnvItem(config, cti.Name, result); setErr != nil </span><span class="cov8" title="1">{
+                                log.Printf("NOTE: while setting item: %v\n", setErr)
+                        }</span>
+                }
+
+                <span class="cov8" title="1">prompt := promptui.Prompt{
+                        Label:     "Done",
+                        Default:   "n",
+                        IsConfirm: true,
+                }
+                var isDone string
+                isDone, promptErr = seam.getPrompter(&amp;prompt).Run()
+
+                if strings.ToLower(strings.Trim(isDone, " \t")) == "y" </span><span class="cov8" title="1">{
+                        break</span>
+                }
+
+                <span class="cov8" title="1">loopCounter++
+                if loopCounter &gt;= maxTimes </span><span class="cov0" title="0">{
+                        return fmt.Errorf("too many edit attempts(%d)\n", loopCounter)
+                }</span>
+        }
+
+        <span class="cov8" title="1">return nil</span>
+}
+
+type promptRunner interface {
+        Run() (string, error)
+}
+
+type selectRunner interface {
+        Run() (int, string, error)
+}
+
+type promptUiSeam interface {
+        getPrompter(pr promptRunner) promptRunner
+        getSelector(sr selectRunner) selectRunner
+}
+
+type promptUiSeamNoop struct{}
+
+func (*promptUiSeamNoop) getPrompter(pr promptRunner) promptRunner <span class="cov0" title="0">{
+        return pr
+}</span>
+
+func (*promptUiSeamNoop) getSelector(sr selectRunner) selectRunner <span class="cov0" title="0">{
+        return sr
+}</span>
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package configurator
+
+import (
+        "fmt"
+        "reflect"
+        "strings"
+)
+
+// ConfigEnvItem contains properties related to a tagged environment item found within a passed structure
+type ConfigEnvItem struct {
+        Name   string
+        Val    any
+        Secret string
+        Kind   reflect.Kind
+}
+
+const envTagKey = "env"
+
+// GetConfigEnvItems gets a list of 'ConfigEnvItem' values from 'config'
+// elements tagged as environment items.  See https://go.dev/blog/laws-of-reflection
+func GetConfigEnvItems[T any](config T) ([]ConfigEnvItem, error) <span class="cov8" title="1">{
+        cfgStructType, cfgStructElements, getConfigInfoErr := getConfigStructInfo(&amp;config)
+        if getConfigInfoErr != nil </span><span class="cov0" title="0">{
+                return nil, getConfigInfoErr
+        }</span>
+
+        <span class="cov8" title="1">var cfgTagItems []ConfigEnvItem
+        for fieldIndex := 0; fieldIndex &lt; cfgStructType.NumField(); fieldIndex++ </span><span class="cov8" title="1">{
+
+                cfgStructFieldTag := cfgStructType.Field(fieldIndex).Tag
+
+                var ok bool
+                var cfgStructFieldEnvTagValue string
+                if cfgStructFieldEnvTagValue, ok = cfgStructFieldTag.Lookup(envTagKey); !ok </span><span class="cov8" title="1">{
+                        continue</span>
+                }
+
+                <span class="cov8" title="1">tagParts := strings.Split(cfgStructFieldEnvTagValue, ",")
+                if len(tagParts) == 0 </span><span class="cov0" title="0">{
+                        continue</span>
+                }
+
+                <span class="cov8" title="1">cfgStructFieldElement := cfgStructElements.Field(fieldIndex)
+                if !cfgStructFieldElement.CanInterface() </span><span class="cov8" title="1">{
+                        // e.g., private visibility
+                        continue</span>
+                }
+
+                <span class="cov8" title="1">envItem := ConfigEnvItem{Name: tagParts[0], Kind: cfgStructFieldElement.Kind()}
+                if secretTagVal, okS := cfgStructFieldTag.Lookup("secret"); okS </span><span class="cov8" title="1">{
+                        envItem.Secret = secretTagVal
+                }</span>
+
+                <span class="cov8" title="1">envItem.Val = reflect.ValueOf(cfgStructFieldElement.Interface()).Interface()
+                cfgTagItems = append(cfgTagItems, envItem)</span>
+        }
+
+        <span class="cov8" title="1">return cfgTagItems, nil</span>
+}
+
+func getConfigStructInfo[T any](config *T) (reflect.Type, reflect.Value, error) <span class="cov8" title="1">{
+        cfgStructType := reflect.TypeOf(*config)
+        cfgStructElements := reflect.ValueOf(config).Elem()
+
+        if cfgStructElements.Kind() == reflect.Interface </span><span class="cov8" title="1">{
+                cfgStructElements = cfgStructElements.Elem()
+        }</span>
+        <span class="cov8" title="1">if cfgStructElements.Kind() != reflect.Struct </span><span class="cov0" title="0">{
+                return nil, reflect.Value{}, fmt.Errorf("unsupported config kind(%d)\n", cfgStructElements.Kind())
+        }</span>
+        <span class="cov8" title="1">return cfgStructType, cfgStructElements, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package configurator
+
+import (
+        "context"
+        "log"
+
+        "github.com/joho/godotenv"
+        "github.com/sethvargo/go-envconfig"
+)
+
+// LoadConfig loads uninitialized configuration values from the environment or from
+// 'configFile', applying the defaults as specified in the 'config' structure's tags.
+// Upon successful return, all environment values on publicly accessible, supported
+// properties of the 'config' structure are loaded both into the config structure
+// and into the environment.
+func LoadConfig[T any](configFile string, config *T) error <span class="cov8" title="1">{
+        if err := godotenv.Load(configFile); err != nil </span><span class="cov0" title="0">{
+                log.Printf("NOTE: ignored %v", err)
+        }</span>
+
+        <span class="cov8" title="1">ctx := context.Background()
+        if err := envconfig.Process(ctx, config); err != nil </span><span class="cov8" title="1">{
+                return err
+        }</span>
+        <span class="cov8" title="1">return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package configurator
+
+import (
+        "fmt"
+        "io"
+        "log"
+        "os"
+        "sort"
+)
+
+// SaveConfig saves the current 'config' values into 'configFile', and
+// updates the values of the corresponding environment variables.
+func SaveConfig[T any](configFileName string, config T) error <span class="cov8" title="1">{
+        envItems, getterErr := GetConfigEnvItems(config)
+        if getterErr != nil </span><span class="cov0" title="0">{
+                return getterErr
+        }</span>
+        <span class="cov8" title="1">configMap := make(map[string]any, len(envItems))
+        for _, envItem := range envItems </span><span class="cov8" title="1">{
+                configMap[envItem.Name] = envItem.Val
+        }</span>
+        <span class="cov8" title="1">return SaveConfigMap(configFileName, configMap)</span>
+}
+
+// SaveConfigMap saves the map of environment name: environment value entries into 'configFile'.
+func SaveConfigMap(configFileName string, configMap map[string]any) error <span class="cov8" title="1">{
+        configFile, openErr := os.OpenFile(configFileName, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0600)
+        if openErr != nil </span><span class="cov0" title="0">{
+                return openErr
+        }</span>
+        <span class="cov8" title="1">defer func() </span><span class="cov8" title="1">{
+                if closeErr := configFile.Close(); closeErr != nil </span><span class="cov0" title="0">{
+                        log.Printf("NOTE: error closing %s: %v\n", configFileName, closeErr)
+                }</span>
+        }()
+        <span class="cov8" title="1">return updateConfigFromMap(configFile, configMap)</span>
+}
+
+// updateConfigFromMap updates both the written configuration and the environment
+// to match the contents of the supplied map containing all configuration entries.
+// Configuration entries with nil values will be removed from both targets.  NOTE:
+// no transactional guarantees are provided; if an error is returned, partial
+// update(s) may have been made.
+func updateConfigFromMap(truncatedConfigFile io.Writer, fullConfigMap map[string]any) error <span class="cov8" title="1">{
+        sortedEnvVarNames := make([]string, len(fullConfigMap))
+        for envVarName := range fullConfigMap </span><span class="cov8" title="1">{
+                sortedEnvVarNames = append(sortedEnvVarNames, envVarName)
+        }</span>
+        <span class="cov8" title="1">sort.Strings(sortedEnvVarNames)
+
+        // write the new configuration entries
+        for _, envVarName := range sortedEnvVarNames </span><span class="cov8" title="1">{
+                envVal := fullConfigMap[envVarName]
+                if envVal == nil </span><span class="cov8" title="1">{
+                        continue</span>
+                }
+                <span class="cov8" title="1">if _, printErr := fmt.Fprintf(truncatedConfigFile, "%s=%v\n", envVarName, envVal); printErr != nil </span><span class="cov0" title="0">{
+                        return printErr
+                }</span>
+        }
+        // update the environment
+        <span class="cov8" title="1">cantUpdateVars := make(map[string][]string)
+        for _, envVarName := range sortedEnvVarNames </span><span class="cov8" title="1">{
+                envVal := fullConfigMap[envVarName]
+                if envVal == nil </span><span class="cov8" title="1">{
+                        if unSetEnvErr := os.Unsetenv(envVarName); unSetEnvErr != nil </span><span class="cov0" title="0">{
+                                cantUpdateVars[unSetEnvErr.Error()] = append(cantUpdateVars[unSetEnvErr.Error()], envVarName)
+                        }</span>
+                        <span class="cov8" title="1">continue</span>
+                }
+                <span class="cov8" title="1">if setEnvErr := os.Setenv(envVarName, fmt.Sprintf("%v", envVal)); setEnvErr != nil </span><span class="cov0" title="0">{
+                        cantUpdateVars[setEnvErr.Error()] = append(cantUpdateVars[setEnvErr.Error()], envVarName)
+                }</span>
+        }
+        <span class="cov8" title="1">if len(cantUpdateVars) != 0 </span><span class="cov0" title="0">{
+                return fmt.Errorf("couldn't update environment variable(s): %s\n", cantUpdateVars)
+        }</span>
+        <span class="cov8" title="1">return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">package configurator
+
+import (
+        "fmt"
+        "reflect"
+        "strconv"
+        "strings"
+)
+
+// SetConfigEnvItem allows setting in-place config values by the Name of their corresponding environment variable.
+// See https://go.dev/blog/laws-of-reflection and https://research.swtch.com/interfaces
+func SetConfigEnvItem[T any](config *T, envName, newValueAsString string) error <span class="cov8" title="1">{
+        cfgStructType, cfgStructElements, getConfigInfoErr := getConfigStructInfo(config)
+        if getConfigInfoErr != nil </span><span class="cov0" title="0">{
+                return getConfigInfoErr
+        }</span>
+
+        <span class="cov8" title="1">var isSet bool
+        for fieldIndex := 0; fieldIndex &lt; cfgStructType.NumField(); fieldIndex++ </span><span class="cov8" title="1">{
+
+                cfgStructFieldTag := cfgStructType.Field(fieldIndex).Tag
+
+                var ok bool
+                var cfgStructFieldEnvTagValue string
+                if cfgStructFieldEnvTagValue, ok = cfgStructFieldTag.Lookup(envTagKey); !ok </span><span class="cov0" title="0">{
+                        continue</span>
+                }
+
+                <span class="cov8" title="1">tagParts := strings.Split(cfgStructFieldEnvTagValue, ",")
+                if len(tagParts) == 0 || envName != tagParts[0] </span><span class="cov8" title="1">{
+                        continue</span>
+                }
+
+                <span class="cov8" title="1">cfgStructFieldElement := cfgStructElements.Field(fieldIndex)
+                if !cfgStructFieldElement.CanSet() </span><span class="cov0" title="0">{
+                        return fmt.Errorf("can't set(%s); not settable", envName)
+                }</span>
+
+                <span class="cov8" title="1">cfgStructFieldElementKind := cfgStructFieldElement.Kind()
+                switch cfgStructFieldElementKind </span>{
+                case reflect.String:<span class="cov8" title="1">
+                        cfgStructFieldElement.SetString(newValueAsString)
+                        isSet = true</span>
+                case reflect.Bool:<span class="cov8" title="1">
+                        parseBool, parseBoolErr := strconv.ParseBool(newValueAsString)
+                        if parseBoolErr != nil </span><span class="cov8" title="1">{
+                                return parseBoolErr
+                        }</span>
+                        <span class="cov8" title="1">cfgStructFieldElement.SetBool(parseBool)
+                        isSet = true</span>
+                case reflect.Float64, reflect.Float32:<span class="cov8" title="1">
+                        parseFloat, parseFloatErr := strconv.ParseFloat(newValueAsString,
+                                map[reflect.Kind]int{reflect.Float64: 64, reflect.Float32: 32}[cfgStructFieldElementKind])
+                        if parseFloatErr != nil </span><span class="cov0" title="0">{
+                                return parseFloatErr
+                        }</span>
+                        <span class="cov8" title="1">cfgStructFieldElement.SetFloat(parseFloat)
+                        isSet = true</span>
+                case reflect.Int, reflect.Int64, reflect.Int32, reflect.Int16, reflect.Int8:<span class="cov8" title="1">
+                        parseInt, parseIntErr := strconv.ParseInt(newValueAsString, 10,
+                                map[reflect.Kind]int{reflect.Int: strconv.IntSize, reflect.Int64: 64, reflect.Int32: 32, reflect.Int16: 16, reflect.Int8: 8}[cfgStructFieldElementKind])
+                        if parseIntErr != nil </span><span class="cov0" title="0">{
+                                return parseIntErr
+                        }</span>
+                        <span class="cov8" title="1">cfgStructFieldElement.SetInt(parseInt)
+                        isSet = true</span>
+                case reflect.Uint, reflect.Uint64, reflect.Uint32, reflect.Uint16, reflect.Uint8:<span class="cov8" title="1">
+                        parseUint, parseUintErr := strconv.ParseUint(newValueAsString, 10,
+                                map[reflect.Kind]int{reflect.Uint: strconv.IntSize, reflect.Uint64: 64, reflect.Uint32: 32, reflect.Uint16: 16, reflect.Uint8: 8}[cfgStructFieldElementKind])
+                        if parseUintErr != nil </span><span class="cov0" title="0">{
+                                return parseUintErr
+                        }</span>
+                        <span class="cov8" title="1">cfgStructFieldElement.SetUint(parseUint)
+                        isSet = true</span>
+                default:<span class="cov8" title="1">
+                        return fmt.Errorf("unrecognized Kind(%v)\n", cfgStructFieldElementKind)</span>
+                }
+                <span class="cov8" title="1">break</span>
+        }
+        <span class="cov8" title="1">if !isSet </span><span class="cov8" title="1">{
+                return fmt.Errorf("env value(%s) wan't set; not found", envName)
+        }</span>
+        <span class="cov8" title="1">return nil</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
