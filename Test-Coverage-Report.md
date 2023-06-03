@@ -5,7 +5,7 @@ This project aims for high test coverage.
 ## Current
 [![Coverage By File](https://github.com/noodnik2/configurator/wiki/coverage.svg)](https://raw.githack.com/wiki/noodnik2/configurator/coverage.html)
 
-An HTML test coverage report for tha `main` branch can be found [here](https://raw.githack.com/wiki/noodnik2/configurator/coverage.html).
+An HTML test coverage report for the `main` branch can be found [here](https://raw.githack.com/wiki/noodnik2/configurator/coverage.html).
 
 ## Historical
 
