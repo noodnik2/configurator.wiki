@@ -152,7 +152,7 @@ func editConfig[T any](config *T, seam promptUiSeam, maxTimes int) error <span c
 
                 <span class="cov8" title="1">loopCounter++
                 if loopCounter &gt;= maxTimes </span><span class="cov0" title="0">{
-                        return fmt.Errorf("too many edit attempts(%d)\n", loopCounter)
+                        return fmt.Errorf("too many edit attempts(%d)", loopCounter)
                 }</span>
         }
 
