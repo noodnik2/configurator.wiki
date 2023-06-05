@@ -251,7 +251,7 @@ func getConfigStructInfo[T any](config *T) (reflect.Type, reflect.Value, error) 
                 cfgStructElements = cfgStructElements.Elem()
         }</span>
         <span class="cov8" title="1">if cfgStructElements.Kind() != reflect.Struct </span><span class="cov0" title="0">{
-                return nil, reflect.Value{}, fmt.Errorf("unsupported config kind(%d)\n", cfgStructElements.Kind())
+                return nil, reflect.Value{}, fmt.Errorf("unsupported config kind(%d)", cfgStructElements.Kind())
         }</span>
         <span class="cov8" title="1">return cfgStructType, cfgStructElements, nil</span>
 }
@@ -360,7 +360,7 @@ func updateConfigFromMap(truncatedConfigFile io.Writer, fullConfigMap map[string
                 }</span>
         }
         <span class="cov8" title="1">if len(cantUpdateVars) != 0 </span><span class="cov0" title="0">{
-                return fmt.Errorf("couldn't update environment variable(s): %s\n", cantUpdateVars)
+                return fmt.Errorf("couldn't update environment variable(s): %s", cantUpdateVars)
         }</span>
         <span class="cov8" title="1">return nil</span>
 }
@@ -441,7 +441,7 @@ func SetConfigEnvItem[T any](config *T, envName, newValueAsString string) error 
                         <span class="cov8" title="1">cfgStructFieldElement.SetUint(parseUint)
                         isSet = true</span>
                 default:<span class="cov8" title="1">
-                        return fmt.Errorf("unrecognized Kind(%v)\n", cfgStructFieldElementKind)</span>
+                        return fmt.Errorf("unrecognized Kind(%v)", cfgStructFieldElementKind)</span>
                 }
                 <span class="cov8" title="1">break</span>
         }
