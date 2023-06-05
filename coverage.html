@@ -274,7 +274,7 @@ import (
 // and into the environment.
 func LoadConfig[T any](configFile string, config *T) error <span class="cov8" title="1">{
         if err := godotenv.Load(configFile); err != nil </span><span class="cov0" title="0">{
-                log.Printf("NOTE: ignored %v", err)
+                log.Printf("NOTE: ignored %v\n", err)
         }</span>
 
         <span class="cov8" title="1">ctx := context.Background()
