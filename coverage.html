@@ -61,7 +61,7 @@
 				
 				<option value="file2">github.com/noodnik2/configurator/loader.go (83.3%)</option>
 				
-				<option value="file3">github.com/noodnik2/configurator/saver.go (80.6%)</option>
+				<option value="file3">github.com/noodnik2/configurator/saver.go (81.6%)</option>
 				
 				<option value="file4">github.com/noodnik2/configurator/setter.go (86.7%)</option>
 				
@@ -350,13 +350,16 @@ func updateConfigFromMap(truncatedConfigFile io.Writer, fullConfigMap map[string
         for _, envVarName := range sortedEnvVarNames </span><span class="cov8" title="1">{
                 envVal := fullConfigMap[envVarName]
                 if envVal == nil </span><span class="cov8" title="1">{
-                        if unSetEnvErr := os.Unsetenv(envVarName); unSetEnvErr != nil </span><span class="cov0" title="0">{
-                                cantUpdateVars[unSetEnvErr.Error()] = append(cantUpdateVars[unSetEnvErr.Error()], envVarName)
-                        }</span>
+                        _, found := os.LookupEnv(envVarName)
+                        if found </span><span class="cov8" title="1">{
+                                if unSetEnvErr := os.Unsetenv(envVarName); unSetEnvErr != nil </span><span class="cov0" title="0">{
+                                        cantUpdateVars[unSetEnvErr.Error()] = append(cantUpdateVars["unset "+unSetEnvErr.Error()], envVarName)
+                                }</span>
+                        }
                         <span class="cov8" title="1">continue</span>
                 }
                 <span class="cov8" title="1">if setEnvErr := os.Setenv(envVarName, fmt.Sprintf("%v", envVal)); setEnvErr != nil </span><span class="cov0" title="0">{
-                        cantUpdateVars[setEnvErr.Error()] = append(cantUpdateVars[setEnvErr.Error()], envVarName)
+                        cantUpdateVars[setEnvErr.Error()] = append(cantUpdateVars["set "+setEnvErr.Error()], envVarName)
                 }</span>
         }
         <span class="cov8" title="1">if len(cantUpdateVars) != 0 </span><span class="cov0" title="0">{
